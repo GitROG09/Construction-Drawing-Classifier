@@ -1,0 +1,30 @@
+# Local datasets and generated documents may contain sensitive information.
+dataset/
+outputs/
+*.pdf
+
+# Trained artifacts may retain information from training data.
+models/
+*.pkl
+
+# Project documents should be reviewed separately before publication.
+Problem Statement - Document Classification and Redaction.docx
+vConstruct_Hackathon.pptx
+
+# Python caches, environments, and build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Local configuration and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store

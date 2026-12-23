@@ -1,0 +1,6 @@
+pymupdf
+pandas
+scikit-learn==1.8.0
+spacy
+tqdm
+flask
