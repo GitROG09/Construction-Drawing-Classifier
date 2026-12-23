@@ -6,6 +6,9 @@ Planroom helps teams organize construction drawing PDFs and prepare copies for
 review. Upload drawings through a local web interface, classify them by
 engineering discipline, and generate redacted PDFs from the same workspace.
 
+The original project was built in **6 hours** for the **vConstruct AIML
+Hackathon**.
+
 > **Human review is essential.** Redaction is pattern-based and can miss
 > sensitive information or affect nearby content. Inspect every output PDF,
 > including its images and selectable text, before sharing it.
