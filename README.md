@@ -37,9 +37,12 @@ Open a terminal in the project root and run:
 python -m pip install -r requirements.txt
 ```
 
-The supplied model was saved with scikit-learn 1.8.0, which is pinned in the
-requirements. If you train a new model with a different version, use a matching
-environment to load it.
+The repository does **not** include the trained model files or drawing dataset:
+`models/` and `dataset/` are intentionally excluded by `.gitignore`. The
+classification workflow therefore needs trusted local files at
+`models/vectorizer.pkl` and `models/classifier.pkl` before it can run. The
+saved model format is tied to scikit-learn 1.8.0, which is pinned in
+`requirements.txt`.
 
 ### 2. Start the interface
 
@@ -49,7 +52,9 @@ python app.py
 
 Open **http://127.0.0.1:5000** in your browser. The application runs on your
 own machine using Flask's development server; it is not intended for public
-network deployment.
+network deployment. Redaction can run without model artifacts. Classification
+requires the two trusted model files described above; otherwise the endpoint
+will return a processing error.
 
 ### 3. Process your drawings
 
@@ -154,6 +159,71 @@ overwritten.
 ```powershell
 python src/redact_sensitive.py "path\to\input.pdf" "path\to\output.pdf"
 ```
+
+
+## Implementation notes and boundaries
+
+### Web workflow
+
+The Flask endpoint `POST /api/process` handles one uploaded PDF per request.
+The browser queue can contain multiple files, but it submits them sequentially
+and reports status per file. Each request uses a temporary directory, rejects
+non-PDF, unreadable, empty and password-protected documents, and removes the
+temporary input/output files when processing finishes. Classification returns
+JSON; redaction returns a downloadable PDF. Classification results can be
+exported by the browser as CSV.
+
+The server binds to `127.0.0.1` and uses Flask's development server. The
+50 MiB server request limit and the browser's 49 MiB per-file check are local
+demo safeguards, not production upload controls.
+
+### Classification pipeline
+
+The classifier combines filename text, sheet-code hints, extracted page text,
+title-block text, and repeated keyword features. It first applies filename
+rules and a keyword-dominance rule. Otherwise, it uses a TF-IDF vectorizer
+with unigrams through trigrams and a calibrated LinearSVC model. When the
+model's maximum predicted probability is below 0.55, it may replace the
+predicted class using a sheet-code or keyword fallback.
+
+The six output classes are Architectural, Structural, Mechanical, Plumbing,
+Electrical, and Fire Protection. The reported confidence needs to be read
+together with the method: hard-rule results are assigned 0.99, not calibrated
+probabilities, and fallback results retain the score from the original model
+prediction even when the final class changes. This is a heuristic document
+classifier, not a drawing-understanding or geometry-analysis system.
+
+The training script uses a stratified 80/20 train/test split and reports
+classification metrics, then runs five-fold stratified cross-validation on
+the training portion. These evaluations depend on the local dataset and split;
+they do not establish generalization across projects, consultants, drawing
+standards, or document-generation tools.
+
+### Redaction pipeline
+
+Redaction uses PyMuPDF text extraction and regular expressions. It searches
+most sensitive-pattern categories in the rightmost 20% title-block strip, and
+also searches email, website, and phone patterns across the page. Matching
+text locations are covered with redaction annotations and applied to the PDF.
+It does not perform OCR or visual image analysis, and it is not a complete
+anonymization system. Scanned content, unusual formats, information outside
+the searched regions, and text embedded in images can be missed. Pattern
+matches can also be false positives or affect nearby content.
+
+A successful redaction response only means the PDF operation completed; it
+does not certify that all sensitive content was removed. Review the rendered
+pages and selectable text before sharing. The CLI workflow can print detected
+sensitive strings to its console.
+
+### Reproducibility and model files
+
+The dataset, trained pickle files, generated outputs, and PDFs are excluded
+from version control. A fresh checkout therefore contains source code and
+tests, but not the data or model artifacts needed for end-to-end classification
+or model retraining. Obtain authorized training data and trusted model files
+separately. Never load pickle files from an untrusted source because loading
+them can execute code.
+
 
 ## Project structure
 
